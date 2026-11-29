@@ -27,15 +27,7 @@ func (ep *LogoutUserEndpoint) MapEndpoint() {
 
 func (ep *LogoutUserEndpoint) handle() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		defer http.SetCookie(w, &http.Cookie{
-			Name:     "session",
-			Value:    "",
-			Path:     "/",
-			MaxAge:   -1,
-			HttpOnly: true,
-			Secure:   true,
-			SameSite: http.SameSiteLaxMode,
-		})
+		ep.clearLoginSessionCookie(w)
 
 		clientId, err := uuid.Parse(r.PostFormValue("client_id"))
 		if err != nil {
@@ -96,4 +88,16 @@ func (ep *LogoutUserEndpoint) handle() http.HandlerFunc {
 func (ep *LogoutUserEndpoint) createErrSessionBody(w http.ResponseWriter, err error) {
 	logger.CreateErrLog(err.Error(), "Ошибка получения sessionId в cookie")
 	rest.GenerateBadRequestResponse(w, nil, "Неверный идентифкатор сессии для деактивации", err.Error())
+}
+
+func (ep *LogoutUserEndpoint) clearLoginSessionCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 }

@@ -87,6 +87,10 @@ func initial(s string) string {
 }
 
 func MapPhoneToStandardPattern(phone string) (string, error) {
+	if phone == "" {
+		return "", nil
+	}
+
 	runePhone := []rune(phone)
 	if string(runePhone[0]) == "+" {
 		return string(runePhone), nil

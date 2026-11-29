@@ -58,7 +58,10 @@ func MapCreateUserResponseParamsToDTO(createParams *CreateUserResponseParams) *d
 		return nil
 	}
 
-	birthDate := time.Time(*createParams.BirthDate).Format(time.DateOnly)
+	var birthDate string
+	if createParams.BirthDate != nil {
+		birthDate = time.Time(*createParams.BirthDate).Format(time.DateOnly)
+	}
 
 	return &dtos.CreateUserResponse{
 		Status: app.SuccessCreatedStatus,

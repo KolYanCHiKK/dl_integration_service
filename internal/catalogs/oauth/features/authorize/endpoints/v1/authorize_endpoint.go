@@ -133,5 +133,5 @@ func (ep *AuthorizeEndpoint) redirectToLoginForm(w http.ResponseWriter, r *http.
 	query.Set("request", loginRequestId.String())
 
 	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, "/oauth2/login?"+query.Encode(), http.StatusSeeOther)
+	http.Redirect(w, r, "login?"+query.Encode(), http.StatusSeeOther)
 }

@@ -58,7 +58,7 @@ func (p *Postgres) RevokeAccessTokensByRequest(tx *gorm.DB, ctx context.Context,
 	requestIDsSub := tx.WithContext(ctx).Model(&models.Request{}).Select("id").
 		Where("fosite_request_id = ?", fositeRequestID)
 
-	res := p.WithContext(ctx).
+	res := tx.WithContext(ctx).
 		Model(&models.AccessToken{}).Where("request_id IN (?) AND active = true", requestIDsSub).
 		Update("active", false)
 
@@ -116,7 +116,7 @@ func (p *Postgres) GetRefreshToken(ctx context.Context, signature string) (*mode
 
 func (p *Postgres) DeactivateRefreshToken(tx *gorm.DB, ctx context.Context, signature string) error {
 	res := tx.WithContext(ctx).Model(&models.RefreshToken{}).
-		Where("signature = ? AND active = true", signature).Update("active", false)
+		Where("signature = ?", signature).Update("active", false)
 
 	if res.Error != nil {
 		return res.Error
@@ -124,6 +124,7 @@ func (p *Postgres) DeactivateRefreshToken(tx *gorm.DB, ctx context.Context, sign
 	if res.RowsAffected == 0 {
 		return error2.RefreshTokenNotFound
 	}
+
 	return nil
 }
 

@@ -13,6 +13,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
+const AuthAPIPrefix = "/auth-service/api/v1"
+
 func main() {
 	// Инициализация форматера логгера
 	logger.InitLogger()
@@ -45,13 +47,17 @@ func main() {
 		return
 	}
 
-	// Инициализация и создание роутера
+	// Объявляем глобальный роутер
 	mux := chi.NewRouter()
 	mux.Use(middleware.Recoverer)
+
+	// Инициализация и создание дочернего роутера
+	authMux := chi.NewRouter()
+	mux.Mount(AuthAPIPrefix, authMux)
 	logger.CreateOperationLogs("starting_server", "port", "8080")
 
 	// Инициализация и поднятие сервера
-	errParams := auth.StartOauthServer(mux, postgres, appConfig)
+	errParams := auth.StartOauthServer(authMux, postgres, appConfig)
 	if errParams != nil {
 		logger.CreateErrLog(errParams.Error.Error(), errParams.Info)
 		return

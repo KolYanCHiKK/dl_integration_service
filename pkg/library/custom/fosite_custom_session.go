@@ -58,9 +58,8 @@ func (s *Session) Clone() fosite.Session {
 }
 
 /*
-	fosite передаёт nil при отзыве токена (/revoke) - сессия там не нужна,
-
-но так как LoadRequester должен куда-то распаковать данные, то создадим пустую
+fosite передаёт nil при отзыве токена (/revoke) - сессия там не нужна, но так как LoadRequester
+должен куда-то распаковать данные, то будем создавать пустую создадим пустую
 */
 func SessionOrEmpty(s fosite.Session) fosite.Session {
 	if s == nil {

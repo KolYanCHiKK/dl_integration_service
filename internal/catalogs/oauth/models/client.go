@@ -76,10 +76,10 @@ func (ClientGrantType) TableName() string {
 type ClientResponseType struct {
 	ID           oauth.ResponseTypeId `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
 	ClientID     oauth.ClientId       `gorm:"type:uuid;index:ux_client_response_type,unique"`
-	ResponseType string               `gorm:"type:responce_type_enum;index:ux_client_response_type,unique;check:chk_client_response_type,response_type IN ('code','id_token','token')"`
+	ResponseType string               `gorm:"type:response_type_enum;index:ux_client_response_type,unique;check:chk_client_response_type,response_type IN ('code','id_token','token')"`
 	IsDeleted    bool                 `gorm:"not null;type:boolean;default:false"`
-	CreatedAt    time.Time            `gorm:"not null;type:timestamptz;autoCreateTime"`
-	UpdatedAt    time.Time            `gorm:"not null;type:timestamptz;autoUpdateTime"`
+	CreatedAt    time.Time            `gorm:"not null;type:timestamptz;default:now();autoCreateTime"`
+	UpdatedAt    time.Time            `gorm:"not null;type:timestamptz;default:now();autoUpdateTime"`
 
 	Client *Client `gorm:"foreignKey:ClientID;references:ID;constraint:OnDelete:CASCADE"`
 }

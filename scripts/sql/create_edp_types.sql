@@ -37,15 +37,15 @@ BEGIN
     END IF;
 END $$;
 
--- Создание типа: responce_type_enum
+-- Создание типа: response_type_enum
 DO $$
 BEGIN
 	IF NOT EXISTS (
 		SELECT 1 FROM pg_type t
 		JOIN pg_namespace n ON n.oid = t.typnamespace
-		WHERE t.typname = 'responce_type_enum' AND n.nspname = 'edp'
+		WHERE t.typname = 'response_type_enum' AND n.nspname = 'edp'
 	) THEN
-        CREATE TYPE edp.grant_type_enum AS ENUM
+        CREATE TYPE edp.response_type_enum AS ENUM
         ('code', 'id_token', 'token');
     END IF;
 END $$;

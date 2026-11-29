@@ -345,14 +345,14 @@ func (p *Postgres) GetRequestResources(ctx context.Context, requestId oauth.Auth
 func (p *Postgres) DeactivateAuthorizeCode(tx *gorm.DB, ctx context.Context, signature string) error {
 	res := tx.WithContext(ctx).
 		Model(&models.AuthorizeCode{}).
-		Where("signature = ?", signature).
+		Where("signature = ? AND active = true", signature).
 		Update("active", false)
 
 	if res.Error != nil {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return error2.AuthorizeCodeNotFound // такого кода нет
+		return error2.AuthorizeCodeNotFound // такого кода нет или он не активен
 	}
 
 	return nil

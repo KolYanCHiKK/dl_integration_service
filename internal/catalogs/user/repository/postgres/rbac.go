@@ -11,7 +11,7 @@ func (p *Postgres) GetUserRoles(ctx context.Context, userId userTypes.UserId, cl
 	var roles []string
 	err := p.WithContext(ctx).
 		Table(`edp."user" u`).Distinct("r.code").
-		Joins("JOIN edp.user_role ur ON ur.user_id = u.id").
+		Joins("JOIN edp.user_role ur ON ur.user_id = u.id AND ur.revoked_at IS NULL").
 		Joins(`JOIN edp."role" r ON r.id = ur.role_id AND r.is_deleted = false`).
 		Joins("JOIN edp.client_role cr ON cr.role_id = r.id AND cr.is_deleted = false").
 		Where("u.id = ? AND cr.client_id = ? AND u.is_deleted = false", userId, clientId).
@@ -29,11 +29,11 @@ func (p *Postgres) GetUserPermissionsForClient(ctx context.Context, userId userT
 
 	err := p.WithContext(ctx).
 		Table(`edp."user" AS u`).Distinct("p.code").
-		Joins("JOIN edp.user_role AS ur ON ur.user_id = u.id").
+		Joins("JOIN edp.user_role AS ur ON ur.user_id = u.id AND ur.revoked_at IS NULL").
 		Joins(`JOIN edp."role" AS r ON r.id = ur.role_id AND r.is_deleted = false`).
 		Joins("JOIN edp.client_role AS cr ON cr.role_id = r.id AND cr.is_deleted = false").
 		Joins("JOIN edp.permission_role AS pr ON pr.role_id = r.id").
-		Joins(`JOIN edp."permission" AS p ON p.id = pr.permission_id AND p.is_deleted = false`).
+		Joins(`JOIN edp."permission" AS p ON p.id = pr.permission_id  AND p.client_id = cr.client_id AND p.is_deleted = false`).
 		Where("u.id = ? AND cr.client_id = ? AND u.is_deleted = false", userId, clientId).
 		Order("p.code").Pluck("p.code", &permissions).Error
 
