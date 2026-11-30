@@ -7,9 +7,11 @@ import (
 	"github.com/KolYanCHiKK/dl_integration_service/configs"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/authorize/commands"
 	commands2 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/token/commands"
+	"github.com/KolYanCHiKK/dl_integration_service/pkg/library/custom"
 	logger2 "github.com/KolYanCHiKK/dl_integration_service/pkg/logger"
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/compose"
+	"gorm.io/datatypes"
 )
 
 type FositeStore struct {
@@ -23,7 +25,11 @@ type SigningKeyProvider interface {
 	GetSigningKey(ctx context.Context) (any, error)
 }
 
-func NewProvider(store *FositeStore, fositeConfig *configs.FositeAuthConfig, signingProvider SigningKeyProvider) (fosite.OAuth2Provider, error) {
+type IntrospectProvider interface {
+	GetJWKIntrospectionSigningKey(ctx context.Context) ([]datatypes.JSON, error)
+}
+
+func NewProvider(store *FositeStore, fositeConfig *configs.FositeAuthConfig, signingProvider SigningKeyProvider, introspectProvider IntrospectProvider) (fosite.OAuth2Provider, error) {
 	if len(fositeConfig.FositeGlobalSecret) < 32 {
 		err := errors.New("global secret must be at least 32 bytes")
 		logger2.CreateErrLog(err.Error(), "Ошибка создания провайдера fosite")
@@ -54,5 +60,6 @@ func NewProvider(store *FositeStore, fositeConfig *configs.FositeAuthConfig, sig
 		compose.OAuth2PKCEFactory,
 		compose.OAuth2RefreshTokenGrantFactory,
 		compose.OAuth2TokenRevocationFactory,
+		custom.IntrospectionFactory(introspectProvider.GetJWKIntrospectionSigningKey, fositeConfig.AccessTokenIssuer),
 	), nil
 }

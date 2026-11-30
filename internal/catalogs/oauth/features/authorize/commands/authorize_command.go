@@ -131,7 +131,7 @@ func (c *AuthorizeCommand) CreateAuthorizeCodeSession(ctx context.Context, signa
 	err = uow.ExecuteTransaction(ctx, c.Postgres, func(tx *gorm.DB) error {
 		id, err := c.EnsureRequest(tx, ctx, *mappedRequest)
 		if err != nil {
-			return err
+			return error2.MapSessionError(err)
 		}
 		return c.Postgres.CreateAuthorizeCode(tx, ctx, *id, signature, req.GetSession().GetExpiresAt(fosite.AuthorizeCode))
 	})
@@ -193,7 +193,7 @@ func (c *AuthorizeCommand) CreatePKCERequestSession(ctx context.Context, signatu
 	err = uow.ExecuteTransaction(ctx, c.Postgres, func(tx *gorm.DB) error {
 		id, err := c.EnsureRequest(tx, ctx, *mapped)
 		if err != nil {
-			return err
+			return error2.MapSessionError(err)
 		}
 		return c.Postgres.CreatePKCERequest(tx, ctx, *id, challenge, method, exp)
 	})

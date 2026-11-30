@@ -29,7 +29,10 @@ func (ep *TokenEndpoint) handle() http.HandlerFunc {
 
 		tokenReq, err := ep.Dependents.OAuth.NewAccessRequest(r.Context(), r, session)
 		if err != nil {
-			logger.CreateErrLog(err.Error(), "Ошибка валидации тела /token запроса в fosite")
+			hint := fosite.ErrorToRFC6749Error(err).Reason()
+			whiteBoxErr := err.Error() + ": " + hint
+
+			logger.CreateErrLog(whiteBoxErr, "Ошибка валидации тела /token запроса в fosite")
 			ep.Dependents.OAuth.WriteAccessError(r.Context(), w, tokenReq, err)
 			return
 		}

@@ -4,6 +4,7 @@ import (
 	"github.com/KolYanCHiKK/dl_integration_service/configs"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/authorize/commands"
 	authv1 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/authorize/endpoints/v1"
+	introspectv1 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/introspect/endpoints/v1"
 	commands4 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/jwk/commands"
 	jwkv1 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/jwk/endpoints/v1"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/features/loadkey/cache"
@@ -55,6 +56,7 @@ func InitOauthHandlers(mux *chi.Mux, database *postgres2.Db, fositeConfig *confi
 		},
 		fositeConfig,
 		loadKeyCommand,
+		jwkCommand,
 	)
 
 	if err != nil {
@@ -90,6 +92,12 @@ func InitOauthHandlers(mux *chi.Mux, database *postgres2.Db, fositeConfig *confi
 	})
 
 	revokev1.NewRevokeHandler(mux, &revokev1.RevokeHandlerDeps{
+		Command:     tokenCommand,
+		OAuth:       providerFosite,
+		OauthConfig: fositeConfig,
+	})
+
+	introspectv1.NewIntrospectHandler(mux, &introspectv1.IntrospectHandlerDeps{
 		Command:     tokenCommand,
 		OAuth:       providerFosite,
 		OauthConfig: fositeConfig,
