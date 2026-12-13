@@ -55,7 +55,7 @@ func NewProvider(store *FositeStore, fositeConfig *configs.FositeAuthConfig, sig
 	hmacStrategy := compose.NewOAuth2HMACStrategy(cfg)
 
 	strategy := &compose.CommonStrategy{
-		CoreStrategy:               compose.NewOAuth2JWTStrategy(signingProvider.GetSigningKey, hmacStrategy, cfg),
+		CoreStrategy:               &custom.JWTStrategy{DefaultJWTStrategy: compose.NewOAuth2JWTStrategy(signingProvider.GetSigningKey, hmacStrategy, cfg)},
 		OpenIDConnectTokenStrategy: compose.NewOpenIDConnectStrategy(signingProvider.GetSigningKey, cfg),
 		Signer:                     &jwt.DefaultSigner{GetPrivateKey: signingProvider.GetSigningKey},
 	}

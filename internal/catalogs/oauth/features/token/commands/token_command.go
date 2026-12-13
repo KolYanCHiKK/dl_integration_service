@@ -11,6 +11,7 @@ import (
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/library/custom"
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/logger"
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/uow"
+	"github.com/google/uuid"
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/handler/openid"
 	"github.com/ory/fosite/token/jwt"
@@ -41,7 +42,9 @@ func NewTokenCommand(postgres *postgres.Postgres, utilCommand AuthorizeUtils, rb
 }
 
 func (c *TokenCommand) CreateAccessTokenSession(ctx context.Context, signature string, req fosite.Requester) error {
-	expiresAt := req.GetSession().GetExpiresAt(fosite.AccessToken)
+	session := req.GetSession().(*custom.Session)
+
+	expiresAt := session.GetExpiresAt(fosite.AccessToken)
 	if expiresAt.IsZero() {
 		err := fosite.ErrServerError.WithDebug("access token expiry is not set")
 		logger.CreateErrLog(err.Error(), "Access Token имеет нулевой срок жизни")
@@ -57,7 +60,13 @@ func (c *TokenCommand) CreateAccessTokenSession(ctx context.Context, signature s
 			return error2.OauthRequestNotFound
 		}
 
-		err = c.Postgres.CreateAccessToken(tx, ctx, requestID, signature, expiresAt)
+		// Заполняем первичный ключ из значение, которое лежит в JTI
+		tokenID, err := uuid.Parse(session.JWTClaims.JTI)
+		if err != nil {
+			return err
+		}
+
+		err = c.Postgres.CreateAccessToken(tx, ctx, tokenID, requestID, signature, expiresAt)
 		if err != nil {
 			return err
 		}

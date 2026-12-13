@@ -31,7 +31,11 @@ func (ep *TokenEndpoint) handle() http.HandlerFunc {
 		tokenReq, err := ep.Dependents.OAuth.NewAccessRequest(r.Context(), r, session)
 		if err != nil {
 			hint := fosite.ErrorToRFC6749Error(err).Reason()
-			whiteBoxErr := err.Error() + ": " + hint
+			whiteBoxErr := err.Error()
+
+			if hint != "" {
+				whiteBoxErr = whiteBoxErr + ": " + hint
+			}
 
 			logger.CreateErrLog(whiteBoxErr, "Ошибка валидации тела /token запроса в fosite")
 			ep.Dependents.OAuth.WriteAccessError(r.Context(), w, tokenReq, err)
@@ -74,10 +78,8 @@ func (ep *TokenEndpoint) handle() http.HandlerFunc {
 		sessionInRequest.ClientId = clientId
 
 		// Проверяем есть ли среди выданных скоупов ODC и проставляет владельца для id_token
-		for _, value := range tokenReq.GetGrantedScopes() {
-			if value == "openid" {
-				sessionInRequest.OIDC.Claims.Issuer = ep.Dependents.OauthConfig.IDTokenIssuer
-			}
+		if tokenReq.GetGrantedScopes().Has("openid") {
+			sessionInRequest.OIDC.Claims.Issuer = ep.Dependents.OauthConfig.IDTokenIssuer
 		}
 
 		// Формируем ответ

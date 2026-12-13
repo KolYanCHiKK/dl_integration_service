@@ -8,11 +8,13 @@ import (
 	error2 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/error"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/models"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/shared/types/oauth"
+	"github.com/KolYanCHiKK/dl_integration_service/pkg/library/pgerror"
 	"gorm.io/gorm"
 )
 
-func (p *Postgres) CreateAccessToken(tx *gorm.DB, ctx context.Context, requestId oauth.AuthRequestId, signature string, expiresAt time.Time) error {
+func (p *Postgres) CreateAccessToken(tx *gorm.DB, ctx context.Context, tokenId oauth.TokenId, requestId oauth.AuthRequestId, signature string, expiresAt time.Time) error {
 	var accessToken = models.AccessToken{
+		ID:        tokenId,
 		Signature: signature,
 		ExpiresAt: expiresAt,
 		Active:    true,
@@ -20,7 +22,7 @@ func (p *Postgres) CreateAccessToken(tx *gorm.DB, ctx context.Context, requestId
 	}
 	err := tx.WithContext(ctx).Create(&accessToken).Error
 	if err != nil {
-		return err
+		return pgerror.ParsePgErrorDuplicatePrimaryKeyID(err, "access_token_pkey")
 	}
 
 	return nil
