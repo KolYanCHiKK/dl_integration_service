@@ -60,6 +60,9 @@ type FositeAuthConfig struct {
 	RefreshTokenLifespan        time.Duration
 	EnforcePKCE                 bool
 	EnforcePKCEForPublicClients bool
+
+	IDTokenIssuer   string
+	IDTokenLifespan time.Duration
 }
 
 type NetworkConfig struct {
@@ -153,6 +156,8 @@ func (f *FositeAuthConfig) RunFositeConfigWithEnv() error {
 		RefreshTokenLifespan:        r.duration("JWT_REFRESH_TTL"),
 		EnforcePKCE:                 r.bool("ENFORCE_PKCE"),
 		EnforcePKCEForPublicClients: r.bool("ENFORCE_PKCE_FOR_PUBLIC_CLIENTS"),
+		IDTokenIssuer:               r.str("ID_TOKEN_ISSUER"),
+		IDTokenLifespan:             r.duration("ID_TOKEN_LIFESPAN"),
 	}
 
 	if r.err != nil {

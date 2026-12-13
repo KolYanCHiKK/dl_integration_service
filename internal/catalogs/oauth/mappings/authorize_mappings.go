@@ -112,4 +112,5 @@ type DefaultSessionParameters struct {
 	SessionID user.LoginSessionId `gorm:"column:session_id"`
 	Username  string              `gorm:"column:login"`
 	Subject   user.UserId         `gorm:"column:id"`
+	AuthTime  time.Time           `gorm:"column:auth_time"`
 }

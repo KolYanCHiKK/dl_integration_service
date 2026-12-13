@@ -116,13 +116,13 @@ func (PKCERequest) TableName() string {
 type OIDCSession struct {
 	ID        oauth.OIDCSessionId `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
 	RequestID oauth.AuthRequestId `gorm:"type:uuid;not null;uniqueIndex"`
-	Signature string              `gorm:"size:255;uniqueIndex"`
-	Subject   string              `gorm:"size:255;not null;index"`
-	Nonce     string              `gorm:"size:255"`
-	AuthTime  *time.Time          `gorm:"type:timestamptz"`
-	IsDeleted bool                `gorm:"not null;type:boolean;default:false"`
-	CreatedAt time.Time           `gorm:"not null;default:now();type:timestamptz;autoCreateTime"`
-	UpdatedAt time.Time           `gorm:"not null;default:now();type:timestamptz;autoUpdateTime"`
+	//Signature string              `gorm:"size:255;uniqueIndex"`
+	Subject   string     `gorm:"size:255;not null;index"`
+	Nonce     string     `gorm:"size:255"`
+	AuthTime  *time.Time `gorm:"type:timestamptz"`
+	IsDeleted bool       `gorm:"not null;type:boolean;default:false"`
+	CreatedAt time.Time  `gorm:"not null;default:now();type:timestamptz;autoCreateTime"`
+	UpdatedAt time.Time  `gorm:"not null;default:now();type:timestamptz;autoUpdateTime"`
 
 	Request *Request `gorm:"foreignKey:RequestID;constraint:OnDelete:CASCADE"`
 }

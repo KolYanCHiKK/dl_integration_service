@@ -11,6 +11,7 @@ import (
 	logger2 "github.com/KolYanCHiKK/dl_integration_service/pkg/logger"
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/compose"
+	"github.com/ory/fosite/token/jwt"
 	"gorm.io/datatypes"
 )
 
@@ -46,17 +47,23 @@ func NewProvider(store *FositeStore, fositeConfig *configs.FositeAuthConfig, sig
 		RefreshTokenLifespan:        fositeConfig.RefreshTokenLifespan,
 		EnforcePKCE:                 fositeConfig.EnforcePKCE,
 		EnforcePKCEForPublicClients: fositeConfig.EnforcePKCEForPublicClients,
+
+		IDTokenIssuer:   fositeConfig.IDTokenIssuer,
+		IDTokenLifespan: fositeConfig.IDTokenLifespan,
 	}
 
 	hmacStrategy := compose.NewOAuth2HMACStrategy(cfg)
 
 	strategy := &compose.CommonStrategy{
-		CoreStrategy: compose.NewOAuth2JWTStrategy(signingProvider.GetSigningKey, hmacStrategy, cfg),
+		CoreStrategy:               compose.NewOAuth2JWTStrategy(signingProvider.GetSigningKey, hmacStrategy, cfg),
+		OpenIDConnectTokenStrategy: compose.NewOpenIDConnectStrategy(signingProvider.GetSigningKey, cfg),
+		Signer:                     &jwt.DefaultSigner{GetPrivateKey: signingProvider.GetSigningKey},
 	}
 
 	return compose.Compose(
 		cfg, store, strategy,
 		compose.OAuth2AuthorizeExplicitFactory,
+		compose.OpenIDConnectExplicitFactory,
 		compose.OAuth2PKCEFactory,
 		compose.OAuth2RefreshTokenGrantFactory,
 		compose.OAuth2TokenRevocationFactory,

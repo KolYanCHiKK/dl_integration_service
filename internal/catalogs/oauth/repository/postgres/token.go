@@ -194,3 +194,32 @@ func (p *Postgres) IsLoginSessionActiveByRequest(ctx context.Context, fositeRequ
 
 	return true, nil
 }
+
+func (p *Postgres) GetOIDCSession(tx *gorm.DB, ctx context.Context, requestID oauth.AuthRequestId) (*models.OIDCSession, error) {
+	var oidc models.OIDCSession
+	err := tx.WithContext(ctx).Where("request_id = ? AND is_deleted = false", requestID).First(&oidc).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, error2.OIDCSessionNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &oidc, nil
+}
+
+func (p *Postgres) DeleteOIDCSession(tx *gorm.DB, ctx context.Context, signature string) error {
+	sub := tx.WithContext(ctx).Where("signature = ?", signature).
+		Model(&models.AuthorizeCode{}).Select("request_id")
+	res := tx.WithContext(ctx).Where("request_id IN (?)", sub).Delete(&models.OIDCSession{})
+
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return error2.OIDCSessionNotFound
+	}
+
+	return nil
+}

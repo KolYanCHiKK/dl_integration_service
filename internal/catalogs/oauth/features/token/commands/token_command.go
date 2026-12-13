@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"strings"
 
 	error2 "github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/error"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/oauth/repository/postgres"
@@ -11,6 +12,8 @@ import (
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/logger"
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/uow"
 	"github.com/ory/fosite"
+	"github.com/ory/fosite/handler/openid"
+	"github.com/ory/fosite/token/jwt"
 	"gorm.io/gorm"
 )
 
@@ -214,6 +217,78 @@ func (c *TokenCommand) RevokeAccessToken(ctx context.Context, requestID string) 
 func (c *TokenCommand) RevokeRefreshToken(ctx context.Context, requestID string) error {
 	err := uow.ExecuteTransaction(ctx, c.Postgres, func(tx *gorm.DB) error {
 		err := c.Postgres.RevokeRefreshTokensByRequest(tx, ctx, requestID)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+
+	if err != nil {
+		return error2.MapTokenError(err)
+	}
+	return nil
+}
+
+func (c *TokenCommand) GetOpenIDConnectSession(ctx context.Context, code string, tokenReq fosite.Requester) (fosite.Requester, error) {
+	session := tokenReq.GetSession().(*custom.Session)
+
+	session.OIDC = &openid.DefaultSession{
+		Headers: &jwt.Headers{
+			Extra: map[string]any{"typ": "JWT"},
+		},
+	}
+
+	if !tokenReq.GetGrantedScopes().Has("openid") {
+		return nil, error2.MapTokenError(openid.ErrNoSessionFound)
+	}
+	if code == "" {
+		return nil, error2.MapTokenError(fosite.ErrServerError)
+	}
+
+	var requestID oauthTypes.AuthRequestId
+	err := uow.ExecuteTransaction(ctx, c.Postgres, func(tx *gorm.DB) error {
+		txRequestID, found, txErr := c.Postgres.GetOauthRequestIDByFositeID(tx, ctx, tokenReq.GetID())
+		if txErr != nil {
+			return txErr
+		}
+		if !found {
+			return error2.OauthRequestNotFound // Маппим через TokenErr, поэтому распознается как server_error
+		}
+		requestID = txRequestID
+
+		oidc, err := c.Postgres.GetOIDCSession(tx, ctx, txRequestID)
+		if err != nil {
+			return err
+		}
+
+		session.OIDC.Claims = &jwt.IDTokenClaims{
+			Subject:     oidc.Subject,
+			Nonce:       oidc.Nonce,
+			RequestedAt: oidc.CreatedAt,
+			AuthTime:    *oidc.AuthTime,
+		}
+		session.Subject = oidc.Subject
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, error2.MapTokenError(err)
+	}
+
+	requester, err := c.AuthorizeUtils.LoadRequester(ctx, requestID, session)
+	if err != nil {
+		return nil, error2.MapTokenError(err)
+	}
+
+	return requester, nil
+}
+
+func (c *TokenCommand) DeleteOpenIDConnectSession(ctx context.Context, code string) error {
+	err := uow.ExecuteTransaction(ctx, c.Postgres, func(tx *gorm.DB) error {
+		codeFragments := strings.Split(code, ".")
+
+		err := c.Postgres.DeleteOIDCSession(tx, ctx, codeFragments[len(codeFragments)-1])
 		if err != nil {
 			return err
 		}

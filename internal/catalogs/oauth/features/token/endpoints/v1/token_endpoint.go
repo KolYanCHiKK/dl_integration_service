@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/KolYanCHiKK/dl_integration_service/internal/catalogs/connection/interfaces"
@@ -55,7 +56,7 @@ func (ep *TokenEndpoint) handle() http.HandlerFunc {
 			return
 		}
 
-		// При Refresh просходи клонирование, поэтому записываем именно в объект их fosite запроса
+		// При Refresh просходит клонирование, поэтому записываем именно в объект из fosite запроса
 		sessionInRequest := tokenReq.GetSession().(*custom.Session)
 
 		// Добавляем роли и пермишены в токен
@@ -71,6 +72,13 @@ func (ep *TokenEndpoint) handle() http.HandlerFunc {
 		}
 
 		sessionInRequest.ClientId = clientId
+
+		// Проверяем есть ли среди выданных скоупов ODC и проставляет владельца для id_token
+		for _, value := range tokenReq.GetGrantedScopes() {
+			if value == "openid" {
+				sessionInRequest.OIDC.Claims.Issuer = ep.Dependents.OauthConfig.IDTokenIssuer
+			}
+		}
 
 		// Формируем ответ
 		tokenResp, err := ep.Dependents.OAuth.NewAccessResponse(r.Context(), tokenReq)
@@ -93,7 +101,10 @@ func (ep *TokenEndpoint) createMismatchingTypeResponse(w http.ResponseWriter, r 
 }
 
 func (ep *TokenEndpoint) createErrorGeneratingResponse(w http.ResponseWriter, r *http.Request, tokenReq fosite.AccessRequester, err error) {
-	logger.CreateErrLog(err.Error(), "Ошибка создания /token ответа в fosite")
+	oauthErr := fosite.ErrorToRFC6749Error(err)
+	logger.CreateErrLog(
+		fmt.Sprintf("%s: %s", err.Error(), oauthErr.Debug()),
+		"Ошибка создания /token ответа в fosite",
+	)
 	ep.Dependents.OAuth.WriteAccessError(r.Context(), w, tokenReq, err)
-	return
 }

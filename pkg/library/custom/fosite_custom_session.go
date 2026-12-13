@@ -5,23 +5,21 @@ import (
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/utils"
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/handler/oauth2"
+	"github.com/ory/fosite/handler/openid"
 	"github.com/ory/fosite/token/jwt"
 )
 
 type Session struct {
 	*oauth2.JWTSession
+	OIDC *openid.DefaultSession `json:"-"`
+
 	Roles       []string       `json:"-"`
 	Permissions []string       `json:"-"`
 	ClientId    oauth.ClientId `json:"-"`
 }
 
 func NewEmptySession() *Session {
-	return &Session{
-		JWTSession: &oauth2.JWTSession{
-			JWTClaims: &jwt.JWTClaims{},
-			JWTHeader: &jwt.Headers{},
-		},
-	}
+	return &Session{}
 }
 
 func (s *Session) GetJWTClaims() jwt.JWTClaimsContainer {
@@ -40,6 +38,14 @@ func (s *Session) GetJWTClaims() jwt.JWTClaimsContainer {
 	return claims
 }
 
+func (s *Session) IDTokenClaims() *jwt.IDTokenClaims {
+	return s.OIDC.IDTokenClaims()
+}
+
+func (s *Session) IDTokenHeaders() *jwt.Headers {
+	return s.OIDC.IDTokenHeaders()
+}
+
 func (s *Session) Clone() fosite.Session {
 	if s == nil {
 		return nil
@@ -50,8 +56,14 @@ func (s *Session) Clone() fosite.Session {
 		inner, _ = s.JWTSession.Clone().(*oauth2.JWTSession)
 	}
 
+	var oidc *openid.DefaultSession
+	if s.OIDC != nil {
+		oidc = s.OIDC.Clone().(*openid.DefaultSession)
+	}
+
 	return &Session{
 		JWTSession:  inner,
+		OIDC:        oidc,
 		Roles:       append([]string(nil), s.Roles...),
 		Permissions: append([]string(nil), s.Permissions...),
 	}

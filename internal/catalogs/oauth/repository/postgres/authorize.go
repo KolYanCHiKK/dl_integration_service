@@ -391,7 +391,7 @@ func (p *Postgres) CreateLoginRequest(tx *gorm.DB, ctx context.Context, redirect
 func (p *Postgres) GetDefaultSessionParameters(ctx context.Context, sessionId user.LoginSessionId) (*mappings.DefaultSessionParameters, error) {
 	var params mappings.DefaultSessionParameters
 
-	err := p.WithContext(ctx).Select("u.login, u.id, ls.id AS session_id").
+	err := p.WithContext(ctx).Select("u.login, u.id, ls.id AS session_id, ls.auth_time AS auth_time").
 		Table(`"edp"."login_session" AS ls`).Joins(`JOIN "edp"."user" AS u ON u.id = ls.user_id`).
 		Where(`ls.id = ? AND ls.expires_at > now() AND ls.revoked_at IS NULL AND ls.is_deleted = false AND u.is_deleted = false`, sessionId).
 		Take(&params).Error
@@ -404,4 +404,20 @@ func (p *Postgres) GetDefaultSessionParameters(ctx context.Context, sessionId us
 	}
 
 	return &params, nil
+}
+
+func (p *Postgres) CreateOIDCSession(tx *gorm.DB, ctx context.Context, requestID oauth.AuthRequestId, subject string, nonce string, authTime *time.Time) error {
+	oidcSession := models.OIDCSession{
+		RequestID: requestID,
+		Subject:   subject,
+		Nonce:     nonce,
+		AuthTime:  authTime,
+	}
+
+	err := tx.WithContext(ctx).Create(&oidcSession).Error
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

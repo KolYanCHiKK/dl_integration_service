@@ -13,6 +13,7 @@ import (
 	"github.com/KolYanCHiKK/dl_integration_service/internal/shared/types/oauth"
 	"github.com/KolYanCHiKK/dl_integration_service/internal/shared/types/user"
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/crypt/aead"
+	"github.com/KolYanCHiKK/dl_integration_service/pkg/library/custom"
 	logger2 "github.com/KolYanCHiKK/dl_integration_service/pkg/logger"
 	"github.com/KolYanCHiKK/dl_integration_service/pkg/uow"
 	"github.com/google/uuid"
@@ -172,7 +173,8 @@ func (c *AuthorizeCommand) InvalidateAuthorizeCodeSession(ctx context.Context, s
 	return nil
 }
 
-func (c *AuthorizeCommand) CreatePKCERequestSession(ctx context.Context, signature string, req fosite.Requester) error {
+// Вторым параметром функция интерфейса ожидает signature - edp.authorize_code.signature
+func (c *AuthorizeCommand) CreatePKCERequestSession(ctx context.Context, _ string, req fosite.Requester) error {
 	exp := req.GetSession().GetExpiresAt(fosite.AuthorizeCode)
 	if exp.IsZero() {
 		err := fosite.ErrServerError.WithDebug("pkce without expiry")
@@ -227,6 +229,35 @@ func (c *AuthorizeCommand) DeletePKCERequestSession(ctx context.Context, signatu
 
 	if err != nil {
 		return error2.MapSessionError(err)
+	}
+	return nil
+}
+
+// Вторым параметром функция интерфейса ожидает authorize code - в БД не сохраняем
+func (c *AuthorizeCommand) CreateOpenIDConnectSession(ctx context.Context, _ string, req fosite.Requester) error {
+	var (
+		requestedForm = req.GetRequestForm()
+		session       = req.GetSession().(*custom.Session)
+	)
+
+	err := uow.ExecuteTransaction(ctx, c.Postgres, func(tx *gorm.DB) error {
+		requestID, found, txErr := c.Postgres.GetOauthRequestIDByFositeID(tx, ctx, req.GetID())
+		if txErr != nil {
+			return txErr
+		}
+		if !found {
+			return error2.OauthRequestNotFound
+		}
+
+		txErr = c.Postgres.CreateOIDCSession(tx, ctx, requestID, session.OIDC.Claims.Subject, requestedForm.Get("nonce"), &session.OIDC.Claims.AuthTime)
+		if txErr != nil {
+			return txErr
+		}
+		return nil
+	})
+
+	if err != nil {
+		return error2.MapClientLoadError(err)
 	}
 	return nil
 }
